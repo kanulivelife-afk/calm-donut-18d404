@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shopify Profit Margin Calculator</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💰</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{
+  --bg:#f2f4ee; --surface:#ffffff; --ink:#18261e; --muted:#5d6b62; --line:#d9dfd3;
+  --profit:#1b7a4a; --loss:#b3382c; --c-product:#2c3e6b; --c-ship:#8596bd; --c-ads:#d6a13a; --c-fee:#9a7bb5;
+  --field:#f8faf5; --focus:#1b7a4a;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#101712; --surface:#18221b; --ink:#e8efe9; --muted:#9aaa9f; --line:#2b3a30;
+    --profit:#4fc98a; --loss:#ef7d70; --c-product:#6f86c9; --c-ship:#9fb0d6; --c-ads:#e6b657; --c-fee:#b99bd1;
+    --field:#101712; --focus:#4fc98a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101712; --surface:#18221b; --ink:#e8efe9; --muted:#9aaa9f; --line:#2b3a30;
+  --profit:#4fc98a; --loss:#ef7d70; --c-product:#6f86c9; --c-ship:#9fb0d6; --c-ads:#e6b657; --c-fee:#b99bd1;
+  --field:#101712; --focus:#4fc98a; color-scheme:dark;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.5}
+main{max-width:980px;margin:0 auto;padding:32px 20px 56px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.1;margin:0 0 6px;font-weight:800;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 28px;max-width:60ch}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:20px;align-items:start}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px}
+.panel h2{font-size:1.05rem;margin:0 0 16px;font-weight:600}
+.field{margin-bottom:16px}
+.field label{display:block;font-weight:600;font-size:.92rem;margin-bottom:2px}
+.field .hint{display:block;color:var(--muted);font-size:.82rem;margin-bottom:6px}
+.input{display:flex;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:0 12px}
+.input:focus-within{border-color:var(--focus);outline:2px solid var(--focus);outline-offset:1px}
+.input span{color:var(--muted);font-size:.95rem}
+.input input{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-size:1.05rem;padding:11px 8px;outline:none}
+.input input::-webkit-outer-spin-button,.input input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.input input[type=number]{-moz-appearance:textfield}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.optional{border-top:1px dashed var(--line);padding-top:16px;margin-top:4px}
+button.reset{margin-top:4px;background:none;border:1px solid var(--line);color:var(--ink);font:inherit;border-radius:8px;padding:8px 14px;cursor:pointer}
+button.reset:hover{border-color:var(--ink)}
+button.reset:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.hero{margin-bottom:18px}
+.hero .label{color:var(--muted);font-size:.9rem}
+.hero .big{font-size:clamp(2.4rem,7vw,3.6rem);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--profit)}
+.hero .big.neg{color:var(--loss)}
+.hero .verdict{font-size:.95rem;color:var(--muted);margin-top:4px}
+.bar{display:flex;height:34px;border-radius:8px;overflow:hidden;background:var(--line);margin:8px 0 12px}
+.bar div{height:100%;transition:width .25s ease;min-width:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.85rem;color:var(--muted);margin-bottom:20px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:baseline}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.stat{border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat .k{color:var(--muted);font-size:.82rem}
+.stat .v{font-size:1.4rem;font-weight:800;letter-spacing:-.01em}
+.stat .v.pos{color:var(--profit)} .stat .v.neg{color:var(--loss)}
+.stat .n{color:var(--muted);font-size:.78rem}
+table{width:100%;border-collapse:collapse;margin-top:18px;font-size:.92rem}
+td{padding:7px 0;border-bottom:1px solid var(--line)}
+td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.total td{font-weight:600;border-bottom:0}
+@media (prefers-reduced-motion:reduce){.bar div{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Shopify profit margin calculator</h1>
+  <p class="sub">Enter what a sale really costs you. See net profit, margin, ROI and the price you need to break even.</p>
+
+  <div class="grid">
+    <section class="panel" aria-labelledby="in-h">
+      <h2 id="in-h">Your numbers</h2>
+
+      <div class="field">
+        <label for="price">Selling price</label>
+        <span class="hint">Per unit, what the customer pays for the product</span>
+        <div class="input"><span>$</span><input id="price" type="number" inputmode="decimal" min="0" step="0.01" value="39.99"></div>
+      </div>
+      <div class="field">
+        <label for="cost">Product cost</label>
+        <span class="hint">Per unit, what you pay your supplier</span>
+        <div class="input"><span>$</span><input id="cost" type="number" inputmode="decimal" min="0" step="0.01" value="12.50"></div>
+      </div>
+      <div class="field">
+        <label for="ship">Shipping cost</label>
+        <span class="hint">Per unit, what you pay to ship it (packaging included)</span>
+        <div class="input"><span>$</span><input id="ship" type="number" inputmode="decimal" min="0" step="0.01" value="5.20"></div>
+      </div>
+      <div class="field">
+        <label for="ads">Ad spend</label>
+        <span class="hint">Total spent on ads for all units sold below</span>
+        <div class="input"><span>$</span><input id="ads" type="number" inputmode="decimal" min="0" step="0.01" value="9.00"></div>
+      </div>
+      <div class="field">
+        <label for="units">Units sold</label>
+        <span class="hint">Use 1 to see profit on a single sale</span>
+        <div class="input"><input id="units" type="number" inputmode="numeric" min="1" step="1" value="1"></div>
+      </div>
+
+      <div class="optional">
+        <div class="field">
+          <label for="fee">Payment fee (optional)</label>
+          <span class="hint">Percent of the selling price, for example 2.9</span>
+          <div class="input"><input id="fee" type="number" inputmode="decimal" min="0" step="0.1" value="0"><span>%</span></div>
+        </div>
+        <div class="field">
+          <label for="fixed">Fixed fee per order (optional)</label>
+          <span class="hint">For example 0.30</span>
+          <div class="input"><span>$</span><input id="fixed" type="number" inputmode="decimal" min="0" step="0.01" value="0"></div>
+        </div>
+      </div>
+      <button class="reset" id="reset" type="button">Reset to example</button>
+    </section>
+
+    <section class="panel" aria-labelledby="out-h" aria-live="polite">
+      <h2 id="out-h">Results</h2>
+      <div class="hero">
+        <div class="label">Net profit</div>
+        <div class="big" id="profit">$0.00</div>
+        <div class="verdict" id="verdict"></div>
+      </div>
+
+      <div class="bar" id="bar" role="img" aria-label="Where each sale’s revenue goes"></div>
+      <div class="legend" id="legend"></div>
+
+      <div class="stats">
+        <div class="stat"><div class="k">Profit margin</div><div class="v" id="margin">0%</div><div class="n">Profit ÷ revenue</div></div>
+        <div class="stat"><div class="k">ROI</div><div class="v" id="roi">0%</div><div class="n">Profit ÷ total costs</div></div>
+        <div class="stat"><div class="k">ROAS</div><div class="v" id="roas">–</div><div class="n">Revenue ÷ ad spend</div></div>
+        <div class="stat"><div class="k">Break-even price</div><div class="v" id="be">$0.00</div><div class="n">Per unit, at zero profit</div></div>
+      </div>
+
+      <table id="table"></table>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  var DEFAULTS={price:'39.99',cost:'12.50',ship:'5.20',ads:'9.00',units:'1',fee:'0',fixed:'0'};
+  var ids=Object.keys(DEFAULTS), el={};
+  ids.forEach(function(i){el[i]=document.getElementById(i)});
+  var out={};
+  ['profit','verdict','bar','legend','margin','roi','roas','be','table'].forEach(function(i){out[i]=document.getElementById(i)});
+
+  function num(id){var v=parseFloat(el[id].value);return isFinite(v)&&v>=0?v:0}
+  function money(n){
+    var s=Math.abs(n).toLocaleString('en-US',{style:'currency',currency:'USD'});
+    return (n<0?'−':'')+s;
+  }
+  function pct(n){return (n<0?'−':'')+Math.abs(n).toFixed(1)+'%'}
+
+  function calc(){
+    var price=num('price'),cost=num('cost'),ship=num('ship'),ads=num('ads');
+    var units=Math.max(1,Math.floor(num('units'))||1);
+    var feePct=num('fee'),fixed=num('fixed');
+
+    var revenue=price*units;
+    var productTotal=cost*units, shipTotal=ship*units;
+    var feeTotal=revenue*feePct/100+fixed*units;
+    var totalCost=productTotal+shipTotal+ads+feeTotal;
+    var profit=revenue-totalCost;
+    var margin=revenue>0?profit/revenue*100:0;
+    var roi=totalCost>0?profit/totalCost*100:0;
+    var roas=ads>0?revenue/ads:null;
+    // break-even price per unit: p*units*(1-fee%) - fixed*units - cost*units - ship*units - ads = 0
+    var denom=units*(1-feePct/100);
+    var be=denom>0?(productTotal+shipTotal+ads+fixed*units)/denom:0;
+
+    render({revenue:revenue,productTotal:productTotal,shipTotal:shipTotal,ads:ads,feeTotal:feeTotal,totalCost:totalCost,profit:profit,margin:margin,roi:roi,roas:roas,be:be,units:units,price:price});
+  }
+
+  function render(r){
+    var neg=r.profit<0;
+    out.profit.textContent=money(r.profit);
+    out.profit.className='big'+(neg?' neg':'');
+    out.verdict.textContent=r.revenue===0?'Enter a selling price to begin.':
+      neg?'You lose money on this sale. Raise the price or cut costs.':
+      r.margin<10?'Profitable, but the margin is thin.':
+      r.margin<30?'A healthy margin.':'A strong margin.';
+
+    out.margin.textContent=pct(r.margin); out.margin.className='v '+(r.margin<0?'neg':'pos');
+    out.roi.textContent=pct(r.roi); out.roi.className='v '+(r.roi<0?'neg':'pos');
+    out.roas.textContent=r.roas===null?'–':r.roas.toFixed(2)+'x'; out.roas.className='v';
+    out.be.textContent=money(r.be);
+
+    var total=Math.max(r.revenue,r.totalCost)||1;
+    var segs=[
+      ['Product',r.productTotal,'var(--c-product)'],
+      ['Shipping',r.shipTotal,'var(--c-ship)'],
+      ['Ads',r.ads,'var(--c-ads)'],
+      ['Fees',r.feeTotal,'var(--c-fee)'],
+      ['Profit',Math.max(r.profit,0),'var(--profit)']
+    ];
+    out.bar.innerHTML=segs.map(function(s){
+      return '<div style="width:'+(s[1]/total*100)+'%;background:'+s[2]+'" title="'+s[0]+': '+money(s[1])+'"></div>';
+    }).join('');
+    out.legend.innerHTML=segs.filter(function(s){return s[1]>0||s[0]==='Profit'}).map(function(s){
+      return '<span><i style="background:'+s[2]+'"></i>'+s[0]+' '+(s[1]/total*100).toFixed(0)+'%</span>';
+    }).join('');
+
+    var rows=[['Revenue ('+r.units+' × '+money(r.price)+')',money(r.revenue)],
+      ['Product cost',money(-r.productTotal)],
+      ['Shipping',money(-r.shipTotal)],
+      ['Ad spend',money(-r.ads)]];
+    if(r.feeTotal>0)rows.push(['Payment fees',money(-r.feeTotal)]);
+    var html=rows.map(function(x){return '<tr><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>'}).join('');
+    html+='<tr class="total"><td>Net profit</td><td>'+money(r.profit)+'</td></tr>';
+    if(r.units>1)html+='<tr><td>Profit per unit</td><td>'+money(r.profit/r.units)+'</td></tr>';
+    out.table.innerHTML=html;
+  }
+
+  ids.forEach(function(i){el[i].addEventListener('input',calc)});
+  document.getElementById('reset').addEventListener('click',function(){
+    ids.forEach(function(i){el[i].value=DEFAULTS[i]});calc();
+  });
+  calc();
+})();
+</script>
+</body>
+</html>
